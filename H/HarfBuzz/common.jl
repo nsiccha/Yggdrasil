@@ -18,7 +18,8 @@ function build_harfbuzz(ARGS, name::String)
     # VersionNumber(100, 1000*major + minor, patch).
 
     version = v"15.2.0"
-    ygg_version = VersionNumber(100, 1000 * version.major + version.minor, version.patch)
+    # The Glib/Libffi dependency rebuild requires a distinct JLL version.
+    ygg_version = VersionNumber(100, 1000 * version.major + version.minor, version.patch + 1)
 
     # Collection of sources required to build Harfbuzz
     sources = [
@@ -94,12 +95,13 @@ fi
 
     # Dependencies that must be installed before this package can be built
     dependencies = [
-        Dependency("Cairo_jll"; compat="1.18.5"),
+        Dependency("Cairo_jll"; compat="1.18.9"),
         Dependency("Fontconfig_jll"; compat="2.16.0"),
         Dependency("FreeType2_jll"; compat="2.13.4"),
-        Dependency("Glib_jll"; compat="2.84.0"),
+        # This Glib release is rebuilt against GettextRuntime 1.0 on Windows.
+        Dependency("Glib_jll"; compat="2.90.3"),
         Dependency("Graphite2_jll"; compat="1.3.15"),
-        Dependency("Libffi_jll"; compat="~3.4.7"),
+        Dependency("Libffi_jll"; compat="~3.8.2"),
         BuildDependency("Xorg_xorgproto_jll"),
     ]
 
@@ -113,5 +115,5 @@ fi
     # Build the tarballs, and possibly a `build.jl` as well.
     # We need at lest GCC 8 to support C++ 20
     build_tarballs(ARGS, name, ygg_version, sources, script, platforms, products, dependencies;
-                   clang_use_lld=false, julia_compat="1.6", preferred_gcc_version=v"8")
+                   clang_use_lld=false, julia_compat="1.10", preferred_gcc_version=v"8")
 end
