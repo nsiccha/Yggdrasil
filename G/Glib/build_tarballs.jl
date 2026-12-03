@@ -3,6 +3,9 @@ using BinaryBuilder
 name = "Glib"
 # Odd minor versions are development versions; skip them
 version = v"2.90.2"
+# GettextRuntime 1.0 removes Windows exports, so this dependency rebuild needs
+# a distinct JLL version and cannot reuse the previous binaries.
+ygg_version = v"2.90.3"
 
 # Collection of sources required to build Glib
 sources = [
@@ -91,8 +94,8 @@ products = [
 dependencies = [
     # Host gettext needed for "msgfmt"
     HostBuildDependency("Gettext_jll"),
-    Dependency("GettextRuntime_jll"; compat="0.22.4"),
-    Dependency("Libffi_jll"; compat="~3.4.7"),
+    Dependency("GettextRuntime_jll"; compat="1.0.0"),
+    Dependency("Libffi_jll"; compat="~3.8.2"),
     Dependency("Libiconv_jll"),
     Dependency("Libmount_jll"; platforms=filter(Sys.islinux, platforms)),
     Dependency("PCRE2_jll"; compat="10.42.0"),
@@ -100,5 +103,5 @@ dependencies = [
 ]
 
 # Build the tarballs, and possibly a `build.jl` as well.
-build_tarballs(ARGS, name, version, sources, script, platforms, products, dependencies;
+build_tarballs(ARGS, name, ygg_version, sources, script, platforms, products, dependencies;
                clang_use_lld=false, julia_compat="1.10", preferred_gcc_version=v"6")
