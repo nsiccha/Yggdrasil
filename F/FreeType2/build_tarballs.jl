@@ -4,16 +4,20 @@ using BinaryBuilder
 
 name = "FreeType2"
 version = v"2.15.0"
+# Pkg compat cannot distinguish build numbers; consumers must exclude unpatched 2.15.0.
+ygg_version = v"2.15.1"
 
 # Collection of sources required to build FreeType2
 sources = [
     ArchiveSource("https://download.savannah.gnu.org/releases/freetype/freetype-$(version).tar.xz",
-                  "93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5")
+                  "93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5"),
+    DirectorySource("./bundled"),
 ]
 
 # Bash recipe for building across all platforms
 script = raw"""
 cd $WORKSPACE/srcdir/freetype-*
+atomic_patch -p1 ${WORKSPACE}/srcdir/patches/fix-abs-macro-arguments.patch
 flags=(
     --prefix=${prefix}
     --build=${MACHTYPE}
@@ -49,4 +53,4 @@ dependencies = [
 ]
 
 # Build the tarballs, and possibly a `build.jl` as well.
-build_tarballs(ARGS, name, version, sources, script, platforms, products, dependencies; julia_compat="1.6")
+build_tarballs(ARGS, name, ygg_version, sources, script, platforms, products, dependencies; julia_compat="1.6")
