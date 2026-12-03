@@ -6,6 +6,8 @@ include(joinpath(YGGDRASIL_DIR, "platforms", "macos_sdks.jl"))
 
 name = "OpenEXR"
 version = v"3.5.5"
+# OpenJPH 0.33 changes its SONAME and requires a new JLL dependency bound.
+ygg_version = v"3.5.6"
 # Note: Different minor versions of `OpenEXR_jll` are not ABI compatible.
 # All downstream packages know this and use explicit compat bounds.
 
@@ -64,7 +66,7 @@ dependencies = [
     # Minor releases of `Imath_jll` are breaking, patch releases are not
     Dependency("Imath_jll"; compat="~3.2.2"),
     Dependency("libdeflate_jll"; compat="1.26"),
-    Dependency("OpenJPH_jll"; compat="0.32.0"),
+    Dependency("OpenJPH_jll"; compat="0.33.0"),
     Dependency("Zlib_jll"; compat="1.2.12"),
     Dependency("Zstd_jll"; compat="1.5.7"),
 ]
@@ -73,5 +75,5 @@ dependencies = [
 # We need at least GCC 6 on aarch64 to support assembler intrinsics there
 # We need at least GCC 9 for `std::filesystem`
 # We need at least GCC 10 to avoid a GCC `.seh_savexmm` bug on mingw
-build_tarballs(ARGS, name, version, sources, script, platforms, products, dependencies;
+build_tarballs(ARGS, name, ygg_version, sources, script, platforms, products, dependencies;
                julia_compat="1.6", preferred_gcc_version=v"10")
