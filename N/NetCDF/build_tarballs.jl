@@ -13,7 +13,8 @@ sources = netcdf_sources
 script = raw"""
 cd $WORKSPACE/srcdir/netcdf-c*
 
-export CPPFLAGS="-I${includedir}"
+# libxml2 headers include each other relative to the staged libxml2 directory.
+export CPPFLAGS="-I${includedir} -I${includedir}/libxml2"
 export LDFLAGS="-L${libdir}"
 export LDFLAGS_MAKE="${LDFLAGS}"
 CONFIGURE_OPTIONS=""
@@ -124,11 +125,10 @@ dependencies = [
     Dependency("LibCURL_jll"; compat="7.73.0,8"),
     # We had to restrict compat with XML2 because of ABI breakage:
     # https://github.com/JuliaPackaging/Yggdrasil/pull/10965#issuecomment-2798501268
-    # Updating to `compat="~2.14.1"` is likely possible without problems but requires rebuilding this package
-    Dependency("XML2_jll"; compat="~2.13.6"),
+    Dependency("XML2_jll"; compat="~2.15.6"),
     Dependency("Zlib_jll"; compat="1.2.12"),
     Dependency("Zstd_jll"; compat="1.5.7"),
-    Dependency("libaec_jll"; compat="1.1.4"), # This is the successor of szlib
+    Dependency("libaec_jll"; compat="1.1.8"), # Match the HDF5 dependency floor; successor of szlib.
     Dependency("libzip_jll"; compat="1.11.3"),
 ]
 append!(dependencies, platform_dependencies)

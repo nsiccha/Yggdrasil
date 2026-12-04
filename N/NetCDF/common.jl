@@ -16,7 +16,7 @@ upstream_version = v"4.10.1"
 
 # Version of the NetCDF core recipe. Remember to always bump this.
 # The plugins are built against exactly this version of NetCDF_jll.
-netcdf_version_offset = v"1.0.2"
+netcdf_version_offset = v"1.0.3"
 
 netcdf_jll_version(offset) =
     VersionNumber(upstream_version.major * 100 + offset.major,
@@ -32,7 +32,7 @@ netcdf_sources = [
 ]
 
 # HDF5 provides the library NetCDF is built on and `hdf5.h` for the plugins.
-const netcdf_hdf5_dependency = Dependency("HDF5_jll"; compat="2.2.1")
+const netcdf_hdf5_dependency = Dependency("HDF5_jll"; compat="2.3.1")
 
 # HDF5 is built with several MPI variants, so NetCDF and everything that
 # builds against it needs the MPI platform tag.
@@ -128,7 +128,7 @@ end
 
 # Build tarballs for a single plugin package.
 function build_netcdf_plugin(ARGS, name, plugin, plugin_sources, extra_dependencies;
-                             version_offset=v"1.0.0", defines=String[], libs=String[],
+                             version_offset=v"1.0.1", defines=String[], libs=String[],
                              netcdf_runtime=false)
     platforms, platform_dependencies = netcdf_platforms()
     dependencies = netcdf_plugin_dependencies(platform_dependencies; netcdf_runtime)
