@@ -7,6 +7,7 @@ include(joinpath(YGGDRASIL_DIR, "platforms", "macos_sdks.jl"))
 
 name = "Arrow"
 version = v"24.0.0"
+ygg_version = v"24.0.1" # Rebuild against the Thrift 0.25 ABI.
 
 # Collection of sources required to complete build
 sources = [
@@ -94,7 +95,7 @@ dependencies = [
     Dependency("Bzip2_jll"; compat="1.0.9"),
     Dependency("CompilerSupportLibraries_jll"; platforms=filter(!Sys.isbsd, platforms)),
     Dependency("Lz4_jll"),
-    Dependency("Thrift_jll"; compat="0.21.1"),
+    Dependency("Thrift_jll"; compat="0.25.0"),
     Dependency("Zlib_jll"),
     Dependency("Zstd_jll"; compat="1.5.7"),
     Dependency("boost_jll"; compat="=1.87.0"),
@@ -104,5 +105,5 @@ dependencies = [
 ]
 
 # Build the tarballs, and possibly a `build.jl` as well.
-build_tarballs(ARGS, name, version, sources, script, platforms, products, dependencies;
+build_tarballs(ARGS, name, ygg_version, sources, script, platforms, products, dependencies;
                clang_use_lld=false, julia_compat="1.6", preferred_gcc_version=v"11.1")
