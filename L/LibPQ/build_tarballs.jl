@@ -3,14 +3,15 @@
 using BinaryBuilder
 
 name = "LibPQ"
-version = v"16.14"
+version = v"16.16"
 tzcode_version = "2026b"
 
 # Collection of sources required to build LibPQ
 sources = [
     GitSource(
         "https://github.com/postgres/postgres.git",
-        "0d1c00c624fa7367d4a895f44381887757289682",
+        "c0534eb02de050ac1035ad7b3ad7c3f02980f153";
+        tag="REL_$(version.major)_$(version.minor)",
     ),
     ArchiveSource(
         "https://data.iana.org/time-zones/releases/tzcode$tzcode_version.tar.gz",
@@ -91,10 +92,11 @@ dependencies = [
     HostBuildDependency("Bison_jll"),
     Dependency("OpenSSL_jll"; compat="3.0.16"),
     Dependency("Kerberos_krb5_jll"; compat="1.21.3", platforms=filter(p -> Sys.islinux(p) || Sys.isfreebsd(p), platforms)),
-    Dependency("ICU_jll"; compat="76.1"),
+    Dependency("ICU_jll"; compat="79.1"),
     Dependency("Zstd_jll"; compat="1.5.7"),
 ]
 
 # Build the tarballs, and possibly a `build.jl` as well.
+# GCC 9 because ICU_jll 79 is built with it.
 build_tarballs(ARGS, name, version, sources, script, platforms, products, dependencies;
-               julia_compat="1.6", preferred_gcc_version=v"7")
+               julia_compat="1.6", preferred_gcc_version=v"9")
