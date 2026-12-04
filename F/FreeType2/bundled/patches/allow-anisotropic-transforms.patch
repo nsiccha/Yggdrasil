@@ -1,0 +1,33 @@
+Preserve bounded anisotropic and singular matrices in FT_Set_Transform.
+
+FreeType commit f4e40ad03e4e17cf042ae6728d655e1dedd8af76 added
+FT_Matrix_Check to reject the out-of-range coefficients reported in
+https://gitlab.freedesktop.org/freetype/freetype/-/issues/1465 .
+That helper also rejects matrices based on their condition number.  This
+silently replaces valid flattened Cairo glyph transforms with identity:
+even the 16.16 matrix (65536, 0, 0, 1024) is lost.  CairoMakie's existing
+"scatter Billboard and transform_marker for Char markers" reference
+exercises this case with projected character markers.
+
+Keep the coefficient range guard at this API boundary, while allowing all
+bounded affine transforms.  Leave FT_Matrix_Check unchanged for its other
+callers, which require well-conditioned matrices.  This patch follows the
+upstream ULABS argument-parentheses fix and relies on its corrected macro.
+
+--- a/src/base/ftobjs.c
++++ b/src/base/ftobjs.c
+@@ -792,7 +792,13 @@
+ 
+     internal->transform_flags = 0;
+ 
+-    if ( !matrix || !FT_Matrix_Check( matrix ) )
++    /* Unlike font matrices, caller-supplied glyph transforms may be */
++    /* anisotropic or singular.  Check their range, not conditioning. */
++    if ( !matrix                                ||
++         ULABS( matrix->xx ) > 0x7FFFFFFFUL      ||
++         ULABS( matrix->xy ) > 0x7FFFFFFFUL      ||
++         ULABS( matrix->yx ) > 0x7FFFFFFFUL      ||
++         ULABS( matrix->yy ) > 0x7FFFFFFFUL      )
+     {
+       internal->transform_matrix.xx = 0x10000L;
+       internal->transform_matrix.xy = 0;

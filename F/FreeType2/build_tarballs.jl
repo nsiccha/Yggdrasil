@@ -18,6 +18,7 @@ sources = [
 script = raw"""
 cd $WORKSPACE/srcdir/freetype-*
 atomic_patch -p1 ${WORKSPACE}/srcdir/patches/fix-abs-macro-arguments.patch
+atomic_patch -p1 ${WORKSPACE}/srcdir/patches/allow-anisotropic-transforms.patch
 flags=(
     --prefix=${prefix}
     --build=${MACHTYPE}
