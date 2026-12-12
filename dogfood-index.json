@@ -1,0 +1,560 @@
+{
+  "schema": 1,
+  "prepared_at": "2026-12-12T21:39:34Z",
+  "line": {
+    "repo": "nsiccha/Yggdrasil",
+    "ref": "dogfood",
+    "sha": "bc684b5abaad8868764cd31832f56032fd3a9004"
+  },
+  "upstream": {
+    "repo": "JuliaPackaging/Yggdrasil",
+    "ref": "master",
+    "sha": "52a99f4ea7a7d0c122c2385370eaa6ac2a85ddfe"
+  },
+  "problems": [
+    {
+      "id": "freetype2",
+      "title": "Correct FreeType glyph transforms",
+      "summary": "FreeType 2.15 needs corrected glyph transforms that preserve bounded anisotropic scaling.",
+      "role": "fix",
+      "upstream_refs": [],
+      "draft": {
+        "title": "[FreeType2] 2.15.0 replaces valid glyph transforms with the identity; rebuild with the upstream macro fix under a new version",
+        "body": "`FreeType2_jll` 2.15.0+0 is the newest registered build. FreeType 2.15.0 added a sanity check to `FT_Set_Transform`: a matrix that fails `FT_Matrix_Check` is silently replaced by the identity. Two things follow.\n\n**1. A macro bug rejects mirrored, rotated matrices.** `ULABS` and `UABS` in `include/freetype/internal/ftcalc.h` do not parenthesise their argument, so `ULABS( xx * yy - xy * yx )` is wrong for a negative determinant. This is fixed upstream in [freetype@05f343a6](https://github.com/freetype/freetype/commit/05f343a64b1fc0ecd9d7e34d5510494cbe3b3793), but there is no release after 2.15.0 yet. CairoMakie ran into it (character markers drawn unrotated) and capped `FreeType2_jll` at `2 - 2.14` in MakieOrg/Makie.jl#5861, which has the full analysis.\n\n**2. The check also rejects strongly anisotropic and singular matrices.** With the macro fixed, `FT_Matrix_Check` still returns 0 when `|det| <= (xx² + xy² + yx² + yy²) / 32`. For a pure scaling that is any aspect ratio above about 32:1; the 16.16 matrix `(65536, 0, 0, 1024)`, for example, becomes the identity. FreeType 2.14.3 only checked the pointer for `NULL`. This is a question for FreeType itself and has not been raised there from this side yet; it is mentioned here so that the macro fix is not taken as restoring the 2.14 behaviour completely.\n\n### Request\n\nRebuild FreeType2 with the upstream commit from point 1 as a patch, and give the result a new JLL version (for example `ygg_version = v\"2.15.1\"`). Pkg compat cannot tell build numbers apart, so a `2.15.0+1` would not let packages such as CairoMakie exclude the unpatched build; a distinct version does.\n\n### What was tried\n\nA recipe with the macro fix is in [this commit](https://github.com/nsiccha/Yggdrasil/commit/bf6ac1d942ffeb6623178479ee7802ace85d78e3). A [second commit](https://github.com/nsiccha/Yggdrasil/commit/4f3bac9b2e177513cc33d839eb60bbb59a5770fd) adds a local patch for point 2 that keeps only the coefficient range check in `FT_Set_Transform` and leaves `FT_Matrix_Check` alone for its other callers. That second patch is not proposed for Yggdrasil unless FreeType takes it.\n\nThe binaries that were tested come from the recipe with both patches. They were built for `x86_64-linux-gnu`, `x86_64-w64-mingw32` and `aarch64-apple-darwin`; the Linux build loads in Julia 1.10.12 and CairoMakie 0.15.17 renders with it. A build with the macro fix alone was not tested, Makie's reference image tests were not run, and no other platform was built.\n",
+        "prepared_at": "2026-12-12T21:13:22Z"
+      },
+      "fix": {
+        "originals": [
+          "bf6ac1d942ffeb6623178479ee7802ace85d78e3",
+          "4f3bac9b2e177513cc33d839eb60bbb59a5770fd"
+        ],
+        "commits": [],
+        "why_together": "The follow-up preserves anisotropic scaling in the same transform code."
+      },
+      "depends_on": [],
+      "requires": [],
+      "validation": [
+        {
+          "base": "bc684b5abaad8868764cd31832f56032fd3a9004",
+          "tests": [
+            "Julia syntax checks on 16 changed recipe files"
+          ],
+          "result": "passed",
+          "detail": "Parsed the Julia code for all fourteen recipes on the proposed merge. This does not rebuild the native libraries. Tested with a patched Julia 1.10.12 build.",
+          "julia": "1.10.12"
+        },
+        {
+          "base": "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6",
+          "tests": [
+            "Build the FreeType2 recipe from source"
+          ],
+          "result": "not-run",
+          "detail": "No execution result for this check in the current review."
+        }
+      ]
+    },
+    {
+      "id": "glib",
+      "title": "Load Glib with GettextRuntime 1 and libffi 3.8",
+      "summary": "The Glib binary and wrapper need to agree on the new gettext runtime and libffi ABI.",
+      "role": "fix",
+      "upstream_refs": [],
+      "draft": {
+        "title": "[Glib] Moving to GettextRuntime 1.0 and Libffi 3.8 needs Cairo, HarfBuzz and Pango rebuilt in the same step (Windows `DllMain` import)",
+        "body": "`Glib_jll` 2.90.2 is built with `GettextRuntime_jll` compat `0.22.4` and `Libffi_jll` compat `~3.4.7`, and `HarfBuzz_jll` 100.15002.0 also caps Libffi at 3.4. `GettextRuntime_jll` 1.0.0 and `Libffi_jll` 3.8 are registered, so every environment that contains Glib is held on the older series of both.\n\nThis issue is mainly to pass on one finding for whoever does that rebuild, because it makes the order of the rebuilds matter.\n\n### The registered Windows binaries import `DllMain` from `libintl-8.dll`\n\nOn `x86_64-w64-mingw32`, `objdump -p` on the registered tarballs shows an import of the symbol `DllMain` from `libintl-8.dll` in:\n\n- Glib 2.90.2: `libglib-2.0-0.dll`, `libgmodule-2.0-0.dll`, `libgthread-2.0-0.dll`\n- Cairo 1.18.8+1: `libcairo-gobject-2.dll`\n- HarfBuzz 100.15002.0: `libharfbuzz-0.dll`, `libharfbuzz-gobject-0.dll`\n- Pango 1.58.2 and 1.58.3: `libpango-1.0-0.dll`, `libpangocairo-1.0-0.dll`, `libpangoft2-1.0-0.dll`, `libpangowin32-1.0-0.dll`\n\nThe `libintl-8.dll` of GettextRuntime 0.22.4 exports `DllMain`. The one of GettextRuntime 1.0.0 does not. So none of these DLLs can be loaded next to GettextRuntime 1.0, and relaxing the compat bound on Glib alone, or rebuilding only Glib, would leave Cairo, HarfBuzz and Pango broken on Windows.\n\n### What worked\n\nRebuilding the four packages together, each with a lower bound on the rebuilt version of the one before it:\n\n| recipe | change |\n| --- | --- |\n| Glib | `ygg_version` 2.90.3, `GettextRuntime_jll` 1.0.0, `Libffi_jll` ~3.8.2 |\n| Cairo | `ygg_version` 1.18.9, `Glib_jll` 2.90.3 |\n| HarfBuzz | `ygg_version` 100.15002.1, `Cairo_jll` 1.18.9, `Glib_jll` 2.90.3, `Libffi_jll` ~3.8.2 |\n| Pango | `Cairo_jll` 1.18.9, `Glib_jll` 2.90.3, `HarfBuzz_jll` 100.15002.1 |\n\nThe DLLs from these builds contain no `DllMain` import (checked with the same `objdump -p`), and only `libglib` and `libgio` still link `libintl-8.dll` at all. The recipes are the four commits starting at [this one](https://github.com/nsiccha/Yggdrasil/commit/d94c2c7d63ef3c7437040503d4aef08ebe1fa8e5).\n\nLimits of what was done: the builds cover `x86_64-linux-gnu`, `x86_64-w64-mingw32` and `aarch64-apple-darwin` only. The Linux builds load in Julia 1.10.12. The Windows binaries were inspected with `objdump` but not loaded, and the macOS binaries were not tested. The Pango recipe there still builds the 1.58.2 sources, which were current at the time.\n\nOther registered packages that cap these two dependencies were not looked at: `GTK4_jll` (GettextRuntime 0.22), and `ADIOS2_jll`, `HarfBuzz_ICU_jll`, `Python_jll` and `Wayland_jll` (Libffi 3.4).\n",
+        "prepared_at": "2026-12-12T21:13:22Z"
+      },
+      "fix": {
+        "originals": [
+          "d94c2c7d63ef3c7437040503d4aef08ebe1fa8e5"
+        ],
+        "commits": []
+      },
+      "depends_on": [],
+      "requires": [],
+      "validation": [
+        {
+          "base": "bc684b5abaad8868764cd31832f56032fd3a9004",
+          "tests": [
+            "Julia syntax checks on 16 changed recipe files"
+          ],
+          "result": "passed",
+          "detail": "Parsed the Julia code for all fourteen recipes on the proposed merge. This does not rebuild the native libraries. Tested with a patched Julia 1.10.12 build.",
+          "julia": "1.10.12"
+        },
+        {
+          "base": "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6",
+          "tests": [
+            "Build the Glib recipe from source"
+          ],
+          "result": "not-run",
+          "detail": "No execution result for this check in the current review."
+        }
+      ]
+    },
+    {
+      "id": "cairo",
+      "title": "Link Cairo against the rebuilt Glib",
+      "summary": "Cairo must select the Glib build that supports the new gettext and libffi versions.",
+      "role": "fix",
+      "upstream_refs": [],
+      "draft": null,
+      "fix": {
+        "originals": [
+          "a72bed16b8aa153bc08cab28f35f4889d3cc052a"
+        ],
+        "commits": []
+      },
+      "depends_on": [
+        "glib"
+      ],
+      "requires": [],
+      "validation": [
+        {
+          "base": "bc684b5abaad8868764cd31832f56032fd3a9004",
+          "tests": [
+            "Julia syntax checks on 16 changed recipe files"
+          ],
+          "result": "passed",
+          "detail": "Parsed the Julia code for all fourteen recipes on the proposed merge. This does not rebuild the native libraries. Tested with a patched Julia 1.10.12 build.",
+          "julia": "1.10.12"
+        },
+        {
+          "base": "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6",
+          "tests": [
+            "Build the Cairo recipe from source"
+          ],
+          "result": "not-run",
+          "detail": "No execution result for this check in the current review."
+        }
+      ]
+    },
+    {
+      "id": "harfbuzz",
+      "title": "Link HarfBuzz against Glib and libffi 3.8",
+      "summary": "HarfBuzz needs matching library versions when Glib moves to libffi 3.8.",
+      "role": "fix",
+      "upstream_refs": [],
+      "draft": null,
+      "fix": {
+        "originals": [
+          "7d9121b4b63a37b166b038b2bf0a37489f167001"
+        ],
+        "commits": []
+      },
+      "depends_on": [
+        "glib"
+      ],
+      "requires": [],
+      "validation": [
+        {
+          "base": "bc684b5abaad8868764cd31832f56032fd3a9004",
+          "tests": [
+            "Julia syntax checks on 16 changed recipe files"
+          ],
+          "result": "passed",
+          "detail": "Parsed the Julia code for all fourteen recipes on the proposed merge. This does not rebuild the native libraries. Tested with a patched Julia 1.10.12 build.",
+          "julia": "1.10.12"
+        },
+        {
+          "base": "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6",
+          "tests": [
+            "Build the HarfBuzz recipe from source"
+          ],
+          "result": "not-run",
+          "detail": "No execution result for this check in the current review."
+        }
+      ]
+    },
+    {
+      "id": "pango",
+      "title": "Load Pango with GettextRuntime 1 on Windows",
+      "summary": "The registered x86_64 Windows DLL imports DllMain from libintl-8.dll. Gettext 1 no longer exports it. The rebuilt library avoids the import and incorporates the Clang correction.",
+      "role": "fix",
+      "upstream_refs": [],
+      "draft": null,
+      "fix": {
+        "originals": [
+          "0615567f300ca138477d0693d6679433ce78fd5c"
+        ],
+        "commits": []
+      },
+      "depends_on": [
+        "glib",
+        "cairo",
+        "harfbuzz"
+      ],
+      "requires": [],
+      "validation": [
+        {
+          "base": "bc684b5abaad8868764cd31832f56032fd3a9004",
+          "tests": [
+            "Julia syntax checks on 16 changed recipe files"
+          ],
+          "result": "passed",
+          "detail": "Parsed the Julia code for all fourteen recipes on the proposed merge. This does not rebuild the native libraries. Tested with a patched Julia 1.10.12 build.",
+          "julia": "1.10.12"
+        },
+        {
+          "base": "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6",
+          "tests": [
+            "Build the Pango recipe from source"
+          ],
+          "result": "not-run",
+          "detail": "No execution result for this check in the current review."
+        }
+      ]
+    },
+    {
+      "id": "openexr",
+      "title": "Use OpenEXR with OpenJPH 0.33",
+      "summary": "The binary needs to link against the 0.33 series of OpenJPH.",
+      "role": "fix",
+      "upstream_refs": [],
+      "draft": {
+        "title": "[OpenEXR] Rebuild against OpenJPH 0.33",
+        "body": "`OpenJPH_jll` 0.33.0 is registered (#15406). `OpenEXR_jll` 3.5.5 is built with `Dependency(\"OpenJPH_jll\"; compat=\"0.32.0\")`, so an environment that contains OpenEXR stays on OpenJPH 0.32. The SONAME changed from `libopenjph.so.0.32` to `libopenjph.so.0.33`, so this needs a rebuild and not only a wider bound.\n\nBumping the bound to `0.33.0` and giving the JLL a new version was enough here; nothing else in the recipe changed:\n\n```julia\nygg_version = v\"3.5.6\"\nDependency(\"OpenJPH_jll\"; compat=\"0.33.0\"),\n```\n\n([commit](https://github.com/nsiccha/Yggdrasil/commit/5279dadfbcadb7b28e17b045048d104cc9d44a6d)). It was built for `x86_64-linux-gnu`, `x86_64-w64-mingw32` and `aarch64-apple-darwin`, and the Linux build links `libopenjph.so.0.33` and loads in Julia 1.10.12. The other platforms were not built, and no OpenEXR file was read or written with it.\n",
+        "prepared_at": "2026-12-12T21:13:22Z"
+      },
+      "fix": {
+        "originals": [
+          "5279dadfbcadb7b28e17b045048d104cc9d44a6d"
+        ],
+        "commits": []
+      },
+      "depends_on": [],
+      "requires": [],
+      "validation": [
+        {
+          "base": "bc684b5abaad8868764cd31832f56032fd3a9004",
+          "tests": [
+            "Julia syntax checks on 16 changed recipe files"
+          ],
+          "result": "passed",
+          "detail": "Parsed the Julia code for all fourteen recipes on the proposed merge. This does not rebuild the native libraries. Tested with a patched Julia 1.10.12 build.",
+          "julia": "1.10.12"
+        },
+        {
+          "base": "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6",
+          "tests": [
+            "Build the OpenEXR recipe from source"
+          ],
+          "result": "not-run",
+          "detail": "No execution result for this check in the current review."
+        }
+      ]
+    },
+    {
+      "id": "aws_c_io",
+      "title": "Provide aws-c-io 1.1.2",
+      "summary": "The aws-c-s3 1.4.1 build needs an IO library newer than the 1.1.0 wrapper.",
+      "role": "fix",
+      "upstream_refs": [],
+      "draft": null,
+      "fix": {
+        "originals": [
+          "cd6048dd04c8ba2a47b6f86a413ac4531c99c937"
+        ],
+        "commits": []
+      },
+      "depends_on": [],
+      "requires": [],
+      "validation": [
+        {
+          "base": "bc684b5abaad8868764cd31832f56032fd3a9004",
+          "tests": [
+            "Julia syntax checks on 16 changed recipe files"
+          ],
+          "result": "passed",
+          "detail": "Parsed the Julia code for all fourteen recipes on the proposed merge. This does not rebuild the native libraries. Tested with a patched Julia 1.10.12 build.",
+          "julia": "1.10.12"
+        },
+        {
+          "base": "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6",
+          "tests": [
+            "Build the aws_c_io recipe from source"
+          ],
+          "result": "not-run",
+          "detail": "No execution result for this check in the current review."
+        }
+      ]
+    },
+    {
+      "id": "aws_c_auth",
+      "title": "Provide aws-c-auth 1.0.2",
+      "summary": "The aws-c-s3 1.4.1 build requires the 1.0.2 authentication library.",
+      "role": "fix",
+      "upstream_refs": [],
+      "draft": null,
+      "fix": {
+        "originals": [
+          "73c2e69e14093cb94548cc79b6ef536fe2c00942"
+        ],
+        "commits": []
+      },
+      "depends_on": [],
+      "requires": [],
+      "validation": [
+        {
+          "base": "bc684b5abaad8868764cd31832f56032fd3a9004",
+          "tests": [
+            "Julia syntax checks on 16 changed recipe files"
+          ],
+          "result": "passed",
+          "detail": "Parsed the Julia code for all fourteen recipes on the proposed merge. This does not rebuild the native libraries. Tested with a patched Julia 1.10.12 build.",
+          "julia": "1.10.12"
+        },
+        {
+          "base": "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6",
+          "tests": [
+            "Build the aws_c_auth recipe from source"
+          ],
+          "result": "not-run",
+          "detail": "No execution result for this check in the current review."
+        }
+      ]
+    },
+    {
+      "id": "aws_c_s3",
+      "title": "Provide aws-c-s3 1.4.1",
+      "summary": "The HDF5 S3 driver needs the 1.4 series with compatible IO and authentication libraries.",
+      "role": "fix",
+      "upstream_refs": [],
+      "draft": {
+        "title": "[aws_c_auth, aws_c_s3, HDF5] HDF5_jll 2.3 cannot be installed together with aws_c_http_jll 1.1",
+        "body": "`aws_c_http_jll` 1.1.1 is registered, and LibAwsHTTP 1.4.1 and `aws_c_mqtt_jll` 1.1.2 require it. The two packages between it and HDF5 still pin the 1.0 series:\n\n- `aws_c_auth_jll` 1.0.1: `aws_c_http_jll` `~1.0.0`\n- `aws_c_s3_jll` 1.3.1: `aws_c_http_jll` `~1.0.0`\n- `HDF5_jll` 2.3.0: `aws_c_s3_jll` `~1.3.1`\n\nSo an environment with `HDF5_jll` 2.3 (and therefore NetCDF_jll or GDAL_jll) cannot contain `aws_c_http_jll` 1.1, and vice versa.\n\n### What worked\n\nUpdating the three AWS recipes to their current upstream tags and rebuilding HDF5 against the result:\n\n| recipe | change |\n| --- | --- |\n| aws_c_io | 1.1.0 → 1.1.2, `s2n_tls_jll` 1.7.12 |\n| aws_c_auth | 1.0.1 → 1.0.2, `aws_c_http_jll` `~1.1.1` |\n| aws_c_s3 | 1.3.1 → 1.4.1, `aws_c_http_jll` `~1.1.1`, `aws_c_io_jll` `~1.1.2`, `aws_c_auth_jll` `~1.0.2`, `aws_c_common_jll` `~1.0.3`, `s2n_tls_jll` 1.7.12 |\n| HDF5 | `ygg_version` 2.3.1, `aws_c_s3_jll` `~1.4.1` |\n\naws-c-s3 puts major.minor into its SONAME, so HDF5 needs the rebuild and not only a wider bound. The build scripts themselves did not need changes. The recipes are the four commits starting at [this one](https://github.com/nsiccha/Yggdrasil/commit/cd6048dd04c8ba2a47b6f86a413ac4531c99c937).\n\nLimits: built for `x86_64-linux-gnu` only (HDF5 in its MPICH variant). The four builds load in Julia 1.10.12, and NetCDF and GDAL link against the rebuilt HDF5. The S3 driver was not exercised against a bucket, and no other platform or MPI variant was built.\n",
+        "prepared_at": "2026-12-12T21:13:22Z"
+      },
+      "fix": {
+        "originals": [
+          "f996650e9895cb8249ec017b3990e8116b25a6d9"
+        ],
+        "commits": []
+      },
+      "depends_on": [
+        "aws_c_io",
+        "aws_c_auth"
+      ],
+      "requires": [],
+      "validation": [
+        {
+          "base": "bc684b5abaad8868764cd31832f56032fd3a9004",
+          "tests": [
+            "Julia syntax checks on 16 changed recipe files"
+          ],
+          "result": "passed",
+          "detail": "Parsed the Julia code for all fourteen recipes on the proposed merge. This does not rebuild the native libraries. Tested with a patched Julia 1.10.12 build.",
+          "julia": "1.10.12"
+        },
+        {
+          "base": "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6",
+          "tests": [
+            "Build the aws_c_s3 recipe from source"
+          ],
+          "result": "not-run",
+          "detail": "No execution result for this check in the current review."
+        }
+      ]
+    },
+    {
+      "id": "hdf5",
+      "title": "Use HDF5 with aws-c-s3 1.4",
+      "summary": "The S3 driver has to be rebuilt with the 1.4 series to use the updated AWS libraries.",
+      "role": "fix",
+      "upstream_refs": [],
+      "draft": null,
+      "fix": {
+        "originals": [
+          "8462a30cc94ec523b783fa5f1a3ac92772c2013e"
+        ],
+        "commits": []
+      },
+      "depends_on": [
+        "aws_c_s3"
+      ],
+      "requires": [],
+      "validation": [
+        {
+          "base": "bc684b5abaad8868764cd31832f56032fd3a9004",
+          "tests": [
+            "Julia syntax checks on 16 changed recipe files"
+          ],
+          "result": "passed",
+          "detail": "Parsed the Julia code for all fourteen recipes on the proposed merge. This does not rebuild the native libraries. Tested with a patched Julia 1.10.12 build.",
+          "julia": "1.10.12"
+        },
+        {
+          "base": "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6",
+          "tests": [
+            "Build the HDF5 recipe from source"
+          ],
+          "result": "not-run",
+          "detail": "No execution result for this check in the current review."
+        }
+      ]
+    },
+    {
+      "id": "netcdf",
+      "title": "Use NetCDF with XML2 2.15 and the rebuilt HDF5",
+      "summary": "The previous NetCDF build constrains the XML and HDF5 versions in the same process.",
+      "role": "fix",
+      "upstream_refs": [],
+      "draft": {
+        "title": "[NetCDF] Rebuild against XML2 2.15 (needs the libxml2 include directory in CPPFLAGS)",
+        "body": "`NetCDF_jll` 401.1000.102 is built with `Dependency(\"XML2_jll\"; compat=\"~2.13.6\")`, and the comment above that line already says a rebuild is needed to move on. Meanwhile `Hwloc_jll` from 2.14.1 on, `XSLT_jll` 1.1.45 and `fmusim_jll` require XML2 2.15, so an environment that contains NetCDF_jll keeps Hwloc_jll at 2.14.0 or older and cannot contain the other two at all.\n\nA rebuild against `XML2_jll` `~2.15.6` worked here with one change to the build script. The libxml2 headers sit in `${includedir}/libxml2` and include each other relative to that directory, so the recipe now puts it on the include path as well:\n\n```bash\nexport CPPFLAGS=\"-I${includedir} -I${includedir}/libxml2\"\n```\n\nThe remaining changes are bounds: `XML2_jll` `~2.15.6`, `libaec_jll` 1.1.8 to match what HDF5 already requires, the NetCDF version offset raised to 1.0.3 and the plugin offset to 1.0.1 ([commit](https://github.com/nsiccha/Yggdrasil/commit/c735f9cf047a607d5dbfa0c794b2540c68b8832a)). That commit also raises the HDF5 bound to a rebuilt HDF5; that part belongs to a separate rebuild and is not needed for XML2.\n\nLimits: built for `x86_64-linux-gnu` in the MPICH variant only. The build loads in Julia 1.10.12 and GDAL 3.13 links against it. No file was read or written, and no other platform or MPI variant was built. The same XML2 bound is on GDAL, which has its own issue.\n",
+        "prepared_at": "2026-12-12T21:13:22Z"
+      },
+      "fix": {
+        "originals": [
+          "c735f9cf047a607d5dbfa0c794b2540c68b8832a"
+        ],
+        "commits": []
+      },
+      "depends_on": [
+        "hdf5"
+      ],
+      "requires": [],
+      "validation": [
+        {
+          "base": "bc684b5abaad8868764cd31832f56032fd3a9004",
+          "tests": [
+            "Julia syntax checks on 16 changed recipe files"
+          ],
+          "result": "passed",
+          "detail": "Parsed the Julia code for all fourteen recipes on the proposed merge. This does not rebuild the native libraries. Tested with a patched Julia 1.10.12 build.",
+          "julia": "1.10.12"
+        },
+        {
+          "base": "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6",
+          "tests": [
+            "Build the NetCDF recipe from source"
+          ],
+          "result": "not-run",
+          "detail": "No execution result for this check in the current review."
+        }
+      ]
+    },
+    {
+      "id": "arrow",
+      "title": "Use the Arrow C++ library with Thrift 0.25",
+      "summary": "The native Arrow build needs to link against the 0.25 series of Thrift.",
+      "role": "fix",
+      "upstream_refs": [],
+      "draft": {
+        "title": "[Arrow] Rebuild against Thrift 0.25",
+        "body": "`Thrift_jll` 0.25.0 is registered. `Arrow_jll` 24.0.0 is built with `Dependency(\"Thrift_jll\"; compat=\"0.21.1\")`, which the registry records as Thrift 0.21 only, so an environment that contains Arrow_jll (directly or through GDAL_jll) cannot move to Thrift 0.25.\n\nChanging the bound and giving the JLL a new version was enough here; the sources and the build script are unchanged:\n\n```julia\nygg_version = v\"24.0.1\" # rebuild against the Thrift 0.25 ABI\nDependency(\"Thrift_jll\"; compat=\"0.25.0\"),\n```\n\n([commit](https://github.com/nsiccha/Yggdrasil/commit/2c5e0811d64fa2b0188c68baba202c572a32a6a5)). This was built for `x86_64-linux-gnu` only. The build loads in Julia 1.10.12 and GDAL 3.13 links against it. No other platform was built, and Parquet reading and writing were not exercised.\n",
+        "prepared_at": "2026-12-12T21:13:22Z"
+      },
+      "fix": {
+        "originals": [
+          "2c5e0811d64fa2b0188c68baba202c572a32a6a5"
+        ],
+        "commits": []
+      },
+      "depends_on": [],
+      "requires": [],
+      "validation": [
+        {
+          "base": "bc684b5abaad8868764cd31832f56032fd3a9004",
+          "tests": [
+            "Julia syntax checks on 16 changed recipe files"
+          ],
+          "result": "passed",
+          "detail": "Parsed the Julia code for all fourteen recipes on the proposed merge. This does not rebuild the native libraries. Tested with a patched Julia 1.10.12 build.",
+          "julia": "1.10.12"
+        },
+        {
+          "base": "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6",
+          "tests": [
+            "Build the Arrow recipe from source"
+          ],
+          "result": "not-run",
+          "detail": "No execution result for this check in the current review."
+        }
+      ]
+    },
+    {
+      "id": "libpq",
+      "title": "Use libpq with ICU 79",
+      "summary": "The registered 16.16.0 build still requires ICU 76. The fork links the PostgreSQL client against ICU 79.",
+      "role": "fix",
+      "upstream_refs": [],
+      "draft": {
+        "title": "[LibPQ] Rebuild against ICU 79",
+        "body": "`ICU_jll` 79.1 is registered (#15293), and `HarfBuzz_ICU_jll` from 100.15001 on and StrICU 1.3 require it. `LibPQ_jll` 16.16.0 is built with `Dependency(\"ICU_jll\"; compat=\"76.1\")`. ICU puts its major version into every exported symbol, so the registry correctly keeps the two apart, and the result is that LibPQ_jll (and GDAL_jll, which depends on it) cannot be installed together with those packages at their current versions.\n\nA rebuild with these two changes worked here:\n\n```julia\nDependency(\"ICU_jll\"; compat=\"79.1\"),\n# ICU 79 is built with GCC 9\nbuild_tarballs(...; julia_compat=\"1.6\", preferred_gcc_version=v\"9\")\n```\n\ntogether with a new JLL version ([commit](https://github.com/nsiccha/Yggdrasil/commit/186b3a12a8a9e2ae20f132c288ef5439b6fd6308)). The compiler was raised from GCC 7 to GCC 9 to match the one the ICU recipe now uses; whether GCC 7 would still link was not tried.\n\nWhat this is based on: a build of the PostgreSQL 16.14 sources for `x86_64-linux-gnu` only, which loads in Julia 1.10.12 and which GDAL 3.13 links against. It was done before the recipe moved to 16.16, so 16.16 itself, the other platforms and an actual database connection are untested.\n\n`PlutoBook_jll`, `Skia_jll` and `tectonic_jll` also still cap ICU at 76; they were not looked at.\n",
+        "prepared_at": "2026-12-12T21:13:22Z"
+      },
+      "fix": {
+        "originals": [
+          "186b3a12a8a9e2ae20f132c288ef5439b6fd6308"
+        ],
+        "commits": []
+      },
+      "depends_on": [],
+      "requires": [],
+      "validation": [
+        {
+          "base": "bc684b5abaad8868764cd31832f56032fd3a9004",
+          "tests": [
+            "Julia syntax checks on 16 changed recipe files"
+          ],
+          "result": "passed",
+          "detail": "Parsed the Julia code for all fourteen recipes on the proposed merge. This does not rebuild the native libraries. Tested with a patched Julia 1.10.12 build.",
+          "julia": "1.10.12"
+        },
+        {
+          "base": "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6",
+          "tests": [
+            "Build the LibPQ recipe from source"
+          ],
+          "result": "not-run",
+          "detail": "No execution result for this check in the current review."
+        }
+      ]
+    },
+    {
+      "id": "gdal",
+      "title": "Use GDAL with XML2 2.15 and HDF4_jll 5",
+      "summary": "The registered 305.1300.401 build still requires XML2 2.13 and HDF4_jll 4. The rebuild also uses matching database and data format libraries.",
+      "role": "fix",
+      "upstream_refs": [],
+      "draft": {
+        "title": "[GDAL] 3.13 builds against HDF4_jll 5.4 with one upstream patch, and against XML2 2.15",
+        "body": "The GDAL recipe pins two dependencies to older series:\n\n```julia\n# HDF4_jll 5.4.0 (upstream 4.4.0) changed the API (e.g. `Vgetclass`); GDAL 3.13 does not support it yet\nDependency(\"HDF4_jll\"; compat=\"4.3.1\"),\n...\nDependency(\"XML2_jll\"; compat=\"~2.13.6\"),\n```\n\nBoth can be lifted for GDAL 3.13.\n\n**HDF4.** The API change is handled upstream by a single commit, [OSGeo/gdal@f8633d48](https://github.com/OSGeo/gdal/commit/f8633d48ba49219f8d4285405b66949fe64be1f4) (\"HDF4: fix build against libhdf4 4.4.0dev\", fixes OSGeo/gdal#15126). It touches four files under `frmts/hdf4/hdf-eos` and applies to the 3.13.3 sources as a patch. With it, GDAL 3.13.3 builds against `HDF4_jll` 5.4.0:\n\n```bash\natomic_patch -p1 ../patches/hdf4-4.4-api.patch\n```\n\n**XML2.** With `XML2_jll` `~2.15.6` the GDAL build needed no script change. This removes the conflict with `Hwloc_jll` 2.14.1 and later, `XSLT_jll` 1.1.45 and `fmusim_jll`, which require XML2 2.15.\n\nThe recipe is in [this commit](https://github.com/nsiccha/Yggdrasil/commit/c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6). It was written against the 3.13.3 recipe, before the update to 3.13.4, and it also points Arrow, HDF5, NetCDF and LibPQ at rebuilt versions that belong to separate issues; only the two changes above are meant here.\n\nLimits: built for `x86_64-linux-gnu` in the MPICH variant only. The build loads in Julia 1.10.12 and ArchGDAL 0.10.12 precompiles and loads against it. No HDF4 file was opened, the patch was not tried on the 3.13.4 sources, and no other platform was built.\n",
+        "prepared_at": "2026-12-12T21:13:22Z"
+      },
+      "fix": {
+        "originals": [
+          "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6"
+        ],
+        "commits": []
+      },
+      "depends_on": [
+        "arrow",
+        "hdf5",
+        "netcdf",
+        "libpq"
+      ],
+      "requires": [],
+      "validation": [
+        {
+          "base": "bc684b5abaad8868764cd31832f56032fd3a9004",
+          "tests": [
+            "Julia syntax checks on 16 changed recipe files"
+          ],
+          "result": "passed",
+          "detail": "Parsed the Julia code for all fourteen recipes on the proposed merge. This does not rebuild the native libraries. Tested with a patched Julia 1.10.12 build.",
+          "julia": "1.10.12"
+        },
+        {
+          "base": "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6",
+          "tests": [
+            "Build the GDAL recipe from source"
+          ],
+          "result": "not-run",
+          "detail": "No execution result for this check in the current review."
+        }
+      ]
+    }
+  ]
+}
