@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "prepared_at": "2026-12-12T21:39:34Z",
+  "prepared_at": "2026-12-19T21:36:46Z",
   "line": {
     "repo": "nsiccha/Yggdrasil",
     "ref": "dogfood",
-    "sha": "bc684b5abaad8868764cd31832f56032fd3a9004"
+    "sha": "297efc7daf8ce8474c3cba43d7e3c79a355584ee"
   },
   "upstream": {
     "repo": "JuliaPackaging/Yggdrasil",
     "ref": "master",
-    "sha": "52a99f4ea7a7d0c122c2385370eaa6ac2a85ddfe"
+    "sha": "591df451816d05262b4127fa200fe71eba7e134c"
   },
   "problems": [
     {
@@ -56,7 +56,7 @@
     {
       "id": "glib",
       "title": "Load Glib with GettextRuntime 1 and libffi 3.8",
-      "summary": "The Glib binary and wrapper need to agree on the new gettext runtime and libffi ABI.",
+      "summary": "The Glib binary and wrapper need to agree on the new gettext runtime and libffi ABI. Upstream now builds the 2.90.3 sources against GettextRuntime 0.22 and Libffi 3.4. The fork recipe stays on the 2.90.2 sources that produced its published binary.",
       "role": "fix",
       "upstream_refs": [],
       "draft": {
