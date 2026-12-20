@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "prepared_at": "2026-12-19T21:36:46Z",
+  "prepared_at": "2026-12-20T00:05:00Z",
   "line": {
     "repo": "nsiccha/Yggdrasil",
     "ref": "dogfood",
-    "sha": "297efc7daf8ce8474c3cba43d7e3c79a355584ee"
+    "sha": "58e9b520b3a322e42f28bb2dc2f59cbad7fc20eb"
   },
   "upstream": {
     "repo": "JuliaPackaging/Yggdrasil",
@@ -56,7 +56,7 @@
     {
       "id": "glib",
       "title": "Load Glib with GettextRuntime 1 and libffi 3.8",
-      "summary": "The Glib binary and wrapper need to agree on the new gettext runtime and libffi ABI. Upstream now builds the 2.90.3 sources against GettextRuntime 0.22 and Libffi 3.4. The fork recipe stays on the 2.90.2 sources that produced its published binary.",
+      "summary": "The Glib binary and wrapper need to agree on the new gettext runtime and libffi ABI. Upstream builds the 2.90.3 sources against GettextRuntime 0.22 and Libffi 3.4. The fork recipe builds the same sources against GettextRuntime 1 and Libffi 3.8, as version 2.90.301.",
       "role": "fix",
       "upstream_refs": [],
       "draft": {
@@ -66,9 +66,11 @@
       },
       "fix": {
         "originals": [
-          "d94c2c7d63ef3c7437040503d4aef08ebe1fa8e5"
+          "d94c2c7d63ef3c7437040503d4aef08ebe1fa8e5",
+          "58e9b520b3a322e42f28bb2dc2f59cbad7fc20eb"
         ],
-        "commits": []
+        "commits": [],
+        "why_together": "The first commit moved the dependencies. The second takes the 2.90.3 sources."
       },
       "depends_on": [],
       "requires": [],
@@ -83,12 +85,13 @@
           "julia": "1.10.12"
         },
         {
-          "base": "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6",
+          "base": "58e9b520b3a322e42f28bb2dc2f59cbad7fc20eb",
           "tests": [
             "Build the Glib recipe from source"
           ],
-          "result": "not-run",
-          "detail": "No execution result for this check in the current review."
+          "result": "passed",
+          "detail": "BinaryBuilder built and audited the recipe for x86_64 Linux, aarch64 macOS and x86_64 Windows.",
+          "julia": "1.13.2"
         }
       ]
     },
