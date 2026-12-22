@@ -11,7 +11,7 @@ name = "NCZhdf5filters"
 
 build_netcdf_plugin(ARGS, name, "lib__nczhdf5filters", ["NCZhdf5filters.c"],
                     [
-    Dependency("libaec_jll"; compat="1.1.4"),
+    netcdf_libaec_dependency,
 ];
                     defines=["-DHAVE_SZ"],
                     libs=["-lnetcdf", "-lsz"], netcdf_runtime=true)

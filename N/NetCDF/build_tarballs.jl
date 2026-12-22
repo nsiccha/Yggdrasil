@@ -128,7 +128,7 @@ dependencies = [
     Dependency("XML2_jll"; compat="~2.15.6"),
     Dependency("Zlib_jll"; compat="1.2.12"),
     Dependency("Zstd_jll"; compat="1.5.7"),
-    Dependency("libaec_jll"; compat="1.1.8"), # Match the HDF5 dependency floor; successor of szlib.
+    netcdf_libaec_dependency,
     Dependency("libzip_jll"; compat="1.11.3"),
 ]
 append!(dependencies, platform_dependencies)

@@ -34,6 +34,10 @@ netcdf_sources = [
 # HDF5 provides the library NetCDF is built on and `hdf5.h` for the plugins.
 const netcdf_hdf5_dependency = Dependency("HDF5_jll"; compat="2.3.1")
 
+# libaec is the successor of szlib. BinaryBuilder builds against the lowest version
+# this bound admits, so it must not be below the libaec bound of HDF5_jll.
+const netcdf_libaec_dependency = Dependency("libaec_jll"; compat="1.1.8")
+
 # HDF5 is built with several MPI variants, so NetCDF and everything that
 # builds against it needs the MPI platform tag.
 netcdf_augment_platform_block = """
