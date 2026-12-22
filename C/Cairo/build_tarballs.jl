@@ -3,7 +3,7 @@
 using BinaryBuilder
 version = v"1.18.6"
 # The Glib rebuild removes Windows imports absent from GettextRuntime 1.0.
-ygg_version = v"1.18.9"
+ygg_version = VersionNumber(version.major, version.minor, 100 * version.patch + 1)
 
 name = "Cairo"
 
@@ -86,7 +86,7 @@ linux_freebsd = filter(p->Sys.islinux(p) || Sys.isfreebsd(p), platforms)
 
 dependencies = [
     BuildDependency("Xorg_xorgproto_jll"; platforms=linux_freebsd),
-    Dependency("Glib_jll"; compat="2.90.3"),
+    Dependency("Glib_jll"; compat="2.90.301"),
     Dependency("Pixman_jll"; compat="0.46.4"),
     Dependency("libpng_jll"; compat="1.6.47"),
     Dependency("Fontconfig_jll"; compat="2.16.0"),
