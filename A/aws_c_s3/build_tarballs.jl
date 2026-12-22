@@ -40,6 +40,7 @@ products = [
 dependencies = [
     Dependency("aws_checksums_jll"; compat="~1.0.1"),
     Dependency("aws_c_http_jll"; compat="~1.1.1"),
+    # aws_c_http_jll admits aws-c-io 1.1.0, against which aws-c-s3 1.4 does not compile
     Dependency("aws_c_io_jll"; compat="~1.1.2"),
     Dependency("aws_c_auth_jll"; compat="~1.0.2"),
     Dependency("aws_c_common_jll"; compat="~1.0.3"),
