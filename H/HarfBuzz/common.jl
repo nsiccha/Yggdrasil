@@ -15,11 +15,11 @@ function build_harfbuzz(ARGS, name::String)
     # https://github.com/harfbuzz/harfbuzz#api-stability
 
     # We smooth this over with an invented version number:
-    # VersionNumber(100, 1000*major + minor, patch).
+    # VersionNumber(100, 1000*major + minor, 100*patch + rebuild offset).
 
     version = v"15.2.0"
-    # The Glib/Libffi dependency rebuild requires a distinct JLL version.
-    ygg_version = VersionNumber(100, 1000 * version.major + version.minor, version.patch + 1)
+    # Start fork rebuilds at 50 to leave low patch numbers to registered JLLs.
+    ygg_version = VersionNumber(100, 1000 * version.major + version.minor, 100 * version.patch + 50)
 
     # Collection of sources required to build Harfbuzz
     sources = [
@@ -95,13 +95,12 @@ fi
 
     # Dependencies that must be installed before this package can be built
     dependencies = [
-        Dependency("Cairo_jll"; compat="1.18.9"),
+        Dependency("Cairo_jll"; compat="1.18.601"),
         Dependency("Fontconfig_jll"; compat="2.16.0"),
         Dependency("FreeType2_jll"; compat="2.13.4"),
-        # This Glib release is rebuilt against GettextRuntime 1.0 on Windows.
-        Dependency("Glib_jll"; compat="2.90.3"),
+        # Glib 2.90.301 uses GettextRuntime 1 on Windows and depends on libffi.
+        Dependency("Glib_jll"; compat="2.90.301"),
         Dependency("Graphite2_jll"; compat="1.3.15"),
-        Dependency("Libffi_jll"; compat="~3.8.2"),
         BuildDependency("Xorg_xorgproto_jll"),
     ]
 
