@@ -7,7 +7,7 @@ include(joinpath(YGGDRASIL_DIR, "platforms", "macos_sdks.jl"))
 include(joinpath(YGGDRASIL_DIR, "platforms", "mpi.jl"))
 
 name = "GDAL"
-upstream_version = v"3.13.3"
+upstream_version = v"3.13.4"
 # The version offset is used for two purposes:
 # - If we need to release multiple jll packages for the same GDAL
 #   library (usually for weird packaging reasons) then we increase the
@@ -22,7 +22,7 @@ version = VersionNumber(upstream_version.major * 100 + version_offset.major,
 
 # Collection of sources required to build GDAL
 sources = [
-    GitSource("https://github.com/OSGeo/gdal.git", "c8b4c45fca87d3e6fbf80e7a7898b8a661ad0edc"; tag="v$(upstream_version)"),
+    GitSource("https://github.com/OSGeo/gdal.git", "8dc7720ed59676579af5726ebf2be28a2626c2ea"; tag="v$(upstream_version)"),
     DirectorySource("./bundled"),
 ]
 
@@ -33,8 +33,6 @@ cd $WORKSPACE/srcdir/gdal
 atomic_patch -p1 ../patches/bsd-environ-undefined-fix.patch
 # Some of our Linux build environments are too old to define `O_TMPFILE`; define it manually
 atomic_patch -p1 ../patches/tmpfile.patch
-# Upstream GDAL 3.13 backport for the HDF4 4.4 buffer-size API changes.
-atomic_patch -p1 ../patches/hdf4-4.4-api.patch
 
 if [[ "${target}" == *-freebsd* ]]; then
     # Our FreeBSD libc has `environ` as undefined symbol, so the linker will
@@ -201,32 +199,32 @@ products = [
 dependencies = [
     Dependency(PackageSpec(name="CompilerSupportLibraries_jll", uuid="e66e0078-7015-5450-92f7-15fbd957f2ae")),
     Dependency("Arrow_jll"; compat="24.0.1"),
-    Dependency("Blosc_jll"; compat="1.21.7"),
-    Dependency("Expat_jll"; compat="2.6.5"),
-    Dependency("GEOS_jll"; compat="3.13.1"),
+    Dependency("Blosc_jll"; compat="1.21.8"),
+    Dependency("Expat_jll"; compat="2.11.0"),
+    Dependency("GEOS_jll"; compat="3.15.1"),
     Dependency("HDF4_jll"; compat="5.4.0"),
     Dependency("HDF5_jll"; compat="2.3.1"),
-    Dependency("LERC_jll"; compat="4.0.1"),
+    Dependency("LERC_jll"; compat="4.3.1"),
     Dependency("LibCURL_jll"; compat="7.73,8"),
-    Dependency("LibPQ_jll"; compat="16.14.1"),
-    Dependency("Libtiff_jll"; compat="4.7.2"),
-    Dependency("Lz4_jll"; compat="1.10.1"),
+    Dependency("LibPQ_jll"; compat="16.16.1"),
+    Dependency("Libtiff_jll"; compat="4.7.3"),
+    Dependency("Lz4_jll"; compat="1.11.1"),
     Dependency("NetCDF_jll"; compat="401.1000.103"),
-    Dependency("OpenJpeg_jll"; compat="2.5.4"),
+    Dependency("OpenJpeg_jll"; compat="2.5.5"),
     Dependency("PCRE2_jll"; compat="10.42.0"),
-    Dependency("PROJ_jll"; compat="902.500.100"),
+    Dependency("PROJ_jll"; compat="902.900.0"),
     Dependency("Qhull_jll"; compat="10008.0.1004"),
-    Dependency("SQLite_jll"; compat="3.48.0"),
+    Dependency("SQLite_jll"; compat="3.54.1"),
     # We had to restrict compat with XML2 because of ABI breakage:
     # https://github.com/JuliaPackaging/Yggdrasil/pull/10965#issuecomment-2798501268
     Dependency("XML2_jll"; compat="~2.15.6"),
-    Dependency("XZ_jll"; compat="5.8.3"),
+    Dependency("XZ_jll"; compat="5.8.5"),
     Dependency("Zlib_jll"; compat="1.2.12"),
-    Dependency("Zstd_jll"; compat="1.5.7"),
+    Dependency("Zstd_jll"; compat="1.6.0"),
     Dependency("grok_jll"; compat="20.3.7"),
     Dependency("libgeotiff_jll"; compat="100.702.400"),
-    Dependency("libpng_jll"; compat="1.6.58"),
-    Dependency("libwebp_jll"; compat="1.5.0"),
+    Dependency("libpng_jll"; compat="1.6.59"),
+    Dependency("libwebp_jll"; compat="1.6.1"),
     Dependency("muparser_jll"; compat="2.3.5"),
     # Disable exprtk on Windows, it exports too many symbols (21086, with at most 65535 allowed)
     BuildDependency("exprtk_jll", platforms=filter(!Sys.iswindows, platforms)),
