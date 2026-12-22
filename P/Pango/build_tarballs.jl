@@ -3,15 +3,14 @@
 using BinaryBuilder
 
 name = "Pango"
-version = v"1.58.2"
+version = v"1.58.3"
 # Rebuilt dependencies remove Windows imports absent from GettextRuntime 1.0.
-ygg_version = v"1.58.3"
+ygg_version = VersionNumber(version.major, version.minor, 100 * version.patch + 1)
 
 # Collection of sources required to build Pango: https://download.gnome.org/sources/pango/
 sources = [
-    ArchiveSource("http://ftp.gnome.org/pub/GNOME/sources/pango/$(version.major).$(version.minor)/pango-$(version).tar.xz",
-                  "342385b6ca3b7c73455d7c80a13b7dbe4489e00bc3bd4c5bd6ed4dce421e374a"),
-    DirectorySource("./bundled"),
+    ArchiveSource("https://download.gnome.org/sources/pango/$(version.major).$(version.minor)/pango-$(version).tar.xz",
+                  "bab2411e28bfa926997be9846761ca67f6eb333f57d3bd6ef27fc576f9a38aac"),
 ]
 
 # Bash recipe for building across all platforms
@@ -20,9 +19,6 @@ script = raw"""
 apk add glib-dev
 
 cd $WORKSPACE/srcdir/pango*
-
-# Keep Clang 23's warning visible without failing the upstream test build.
-atomic_patch -p1 ${WORKSPACE}/srcdir/patches/clang-unused-globals.patch
 
 if [[ "${target}" == "${MACHTYPE}" ]]; then
     # When building for the host platform, the system libexpat is picked up
@@ -52,7 +48,16 @@ if [[ ${target} == *darwin* ]]; then
     sed -i "/\[host_machine\]/,/^$/ s/system = 'darwin'/system = 'darwin'\nsubsystem = 'darwin'/" "$MESON_TARGET_TOOLCHAIN"
 fi
 
+link_args=()
+if [[ ${target} == x86_64-linux-gnu ]]; then
+    # Keep libpthread for libffi 3.8.3's indirect pthread_atfork reference.
+    # Remove this once libffi links libpthread itself.
+    flags="['-L${libdir}', '-Wl,--push-state,--no-as-needed,-lpthread,--pop-state']"
+    link_args+=("-Dc_link_args=${flags}" "-Dcpp_link_args=${flags}")
+fi
+
 meson setup build \
+    "${link_args[@]}" \
     --cross-file="${MESON_TARGET_TOOLCHAIN}" \
     -Dintrospection=disabled \
     -Dfontconfig=enabled \
@@ -79,12 +84,12 @@ dependencies = [
     HostBuildDependency("Gettext_jll"),
     HostBuildDependency("gperf_jll"),
     BuildDependency("Xorg_xorgproto_jll"; platforms=filter(p -> Sys.isfreebsd(p) || Sys.islinux(p), platforms)),
-    Dependency("Cairo_jll"; compat="1.18.9"),
+    Dependency("Cairo_jll"; compat="1.18.601"),
     Dependency("Fontconfig_jll"; compat="2.17.1"),
     Dependency("FreeType2_jll"; compat="2.13.4"),
     Dependency("FriBidi_jll"; compat="1.0.17"),
-    Dependency("Glib_jll"; compat="2.90.3"),
-    Dependency("HarfBuzz_jll"; compat="100.15002.1"),
+    Dependency("Glib_jll"; compat="2.90.301"),
+    Dependency("HarfBuzz_jll"; compat="100.15002.50"),
 ]
 
 # Build the tarballs, and possibly a `build.jl` as well.
