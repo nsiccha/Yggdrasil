@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "prepared_at": "2026-12-20T00:05:00Z",
+  "prepared_at": "2026-12-26T19:19:45Z",
   "line": {
     "repo": "nsiccha/Yggdrasil",
     "ref": "dogfood",
-    "sha": "58e9b520b3a322e42f28bb2dc2f59cbad7fc20eb"
+    "sha": "7a808b085836936e297e2ee57be5853e9153c117"
   },
   "upstream": {
     "repo": "JuliaPackaging/Yggdrasil",
     "ref": "master",
-    "sha": "591df451816d05262b4127fa200fe71eba7e134c"
+    "sha": "8560d9a087a9ecd02b869e3579dde0662a8976ce"
   },
   "problems": [
     {
@@ -98,15 +98,17 @@
     {
       "id": "cairo",
       "title": "Link Cairo against the rebuilt Glib",
-      "summary": "Cairo must select the Glib build that supports the new gettext and libffi versions.",
+      "summary": "Cairo 1.18.6 now requires Glib 2.90.301 to work with GettextRuntime 1 on Windows.",
       "role": "fix",
       "upstream_refs": [],
       "draft": null,
       "fix": {
         "originals": [
-          "a72bed16b8aa153bc08cab28f35f4889d3cc052a"
+          "a72bed16b8aa153bc08cab28f35f4889d3cc052a",
+          "5831593f27fde45ba92792e7db7572a12e30af98"
         ],
-        "commits": []
+        "commits": [],
+        "why_together": "The final recipe updates the earlier rebuild and keeps the dependency bounds of the matching binary."
       },
       "depends_on": [
         "glib"
@@ -129,24 +131,37 @@
           ],
           "result": "not-run",
           "detail": "No execution result for this check in the current review."
+        },
+        {
+          "base": "7a808b085836936e297e2ee57be5853e9153c117",
+          "tests": [
+            "Compare the recipe and wrapper dependencies",
+            "Verify published artifact digests"
+          ],
+          "result": "passed",
+          "detail": "The published archives matched the wrapper SHA-256 values for Linux x86_64, Windows x86_64 and macOS arm64. No native rebuild was run.",
+          "evidence": "https://github.com/nsiccha/Cairo_jll.jl/releases/tag/dogfood-Cairo-v1.18.601"
         }
       ]
     },
     {
       "id": "harfbuzz",
-      "title": "Link HarfBuzz against Glib and libffi 3.8",
-      "summary": "HarfBuzz needs matching library versions when Glib moves to libffi 3.8.",
+      "title": "Link HarfBuzz with the rebuilt Cairo and Glib",
+      "summary": "HarfBuzz 15.2.0 uses the rebuilt Cairo and receives libffi through Glib instead of depending on a second version.",
       "role": "fix",
       "upstream_refs": [],
       "draft": null,
       "fix": {
         "originals": [
-          "7d9121b4b63a37b166b038b2bf0a37489f167001"
+          "7d9121b4b63a37b166b038b2bf0a37489f167001",
+          "0983005e9ddc62d41a732024bc7bade5dab95de0"
         ],
-        "commits": []
+        "commits": [],
+        "why_together": "The final recipe updates the earlier rebuild and keeps the dependency bounds of the matching binary."
       },
       "depends_on": [
-        "glib"
+        "glib",
+        "cairo"
       ],
       "requires": [],
       "validation": [
@@ -166,21 +181,33 @@
           ],
           "result": "not-run",
           "detail": "No execution result for this check in the current review."
+        },
+        {
+          "base": "7a808b085836936e297e2ee57be5853e9153c117",
+          "tests": [
+            "Compare the recipe and wrapper dependencies",
+            "Verify published artifact digests"
+          ],
+          "result": "passed",
+          "detail": "The published archives matched the wrapper SHA-256 values for Linux x86_64, Windows x86_64 and macOS arm64. No native rebuild was run.",
+          "evidence": "https://github.com/nsiccha/HarfBuzz_jll.jl/releases/tag/dogfood-HarfBuzz-v100.15002.50"
         }
       ]
     },
     {
       "id": "pango",
       "title": "Load Pango with GettextRuntime 1 on Windows",
-      "summary": "The registered x86_64 Windows DLL imports DllMain from libintl-8.dll. Gettext 1 no longer exports it. The rebuilt library avoids the import and incorporates the Clang correction.",
+      "summary": "The registered Windows DLL imports DllMain from libintl. The rebuilt Pango 1.58.3 removes that import and the old Clang patch. It links pthread on x86_64 glibc for libffi 3.8.3.",
       "role": "fix",
       "upstream_refs": [],
       "draft": null,
       "fix": {
         "originals": [
-          "0615567f300ca138477d0693d6679433ce78fd5c"
+          "0615567f300ca138477d0693d6679433ce78fd5c",
+          "ed71e0084e8aedd43372e4bf060df8d9877c6de7"
         ],
-        "commits": []
+        "commits": [],
+        "why_together": "The final recipe updates the earlier rebuild and keeps the dependency bounds of the matching binary."
       },
       "depends_on": [
         "glib",
@@ -205,6 +232,16 @@
           ],
           "result": "not-run",
           "detail": "No execution result for this check in the current review."
+        },
+        {
+          "base": "7a808b085836936e297e2ee57be5853e9153c117",
+          "tests": [
+            "Compare the recipe and wrapper dependencies",
+            "Verify published artifact digests"
+          ],
+          "result": "passed",
+          "detail": "The published archives matched the wrapper SHA-256 values for Linux x86_64, Windows x86_64 and macOS arm64. None of the four Windows DLLs imports DllMain. No native rebuild was run.",
+          "evidence": "https://github.com/nsiccha/Pango_jll.jl/releases/tag/dogfood-Pango-v1.58.301"
         }
       ]
     },
@@ -330,9 +367,11 @@
       },
       "fix": {
         "originals": [
-          "f996650e9895cb8249ec017b3990e8116b25a6d9"
+          "f996650e9895cb8249ec017b3990e8116b25a6d9",
+          "f68be17a9683c0b50aa4e33dd9946193b80be04b"
         ],
-        "commits": []
+        "commits": [],
+        "why_together": "The follow-up explains the separate bound on the IO library."
       },
       "depends_on": [
         "aws_c_io",
@@ -356,13 +395,21 @@
           ],
           "result": "not-run",
           "detail": "No execution result for this check in the current review."
+        },
+        {
+          "base": "7a808b085836936e297e2ee57be5853e9153c117",
+          "tests": [
+            "Compare the aws_c_io_jll bound with the wrapper"
+          ],
+          "result": "passed",
+          "detail": "The recipe and wrapper require the 1.1 series starting at 1.1.2. The latest change only explains the bound."
         }
       ]
     },
     {
       "id": "hdf5",
-      "title": "Use HDF5 with aws-c-s3 1.4",
-      "summary": "The S3 driver has to be rebuilt with the 1.4 series to use the updated AWS libraries.",
+      "title": "Use the S3 driver with aws_c_s3_jll 1.4",
+      "summary": "The registered 2.3.1+0 wrapper uses HDF5 2.3.1 and requires aws_c_s3_jll 1.3. The fork uses HDF5 2.3.0 rebuilt with aws_c_s3_jll 1.4 under the same wrapper version. Select the build by commit.",
       "role": "fix",
       "upstream_refs": [],
       "draft": null,
@@ -393,6 +440,16 @@
           ],
           "result": "not-run",
           "detail": "No execution result for this check in the current review."
+        },
+        {
+          "base": "7a808b085836936e297e2ee57be5853e9153c117",
+          "tests": [
+            "Compare the recipe and wrapper dependencies",
+            "Verify published artifact digests"
+          ],
+          "result": "passed",
+          "detail": "The published archives matched the wrapper SHA-256 values for Linux x86_64. No native rebuild was run.",
+          "evidence": "https://github.com/nsiccha/HDF5_jll.jl/releases/tag/dogfood-HDF5-v2.3.1"
         }
       ]
     },
@@ -409,9 +466,11 @@
       },
       "fix": {
         "originals": [
-          "c735f9cf047a607d5dbfa0c794b2540c68b8832a"
+          "c735f9cf047a607d5dbfa0c794b2540c68b8832a",
+          "8113f3ace161aae4de0568491eea7b2822d8da9f"
         ],
-        "commits": []
+        "commits": [],
+        "why_together": "The plugin recipes now use the same libaec bound as NetCDF."
       },
       "depends_on": [
         "hdf5"
@@ -434,6 +493,14 @@
           ],
           "result": "not-run",
           "detail": "No execution result for this check in the current review."
+        },
+        {
+          "base": "7a808b085836936e297e2ee57be5853e9153c117",
+          "tests": [
+            "Compare the main recipe and both plugin recipes with the NetCDF and HDF5 wrappers"
+          ],
+          "result": "passed",
+          "detail": "All three recipes use the shared libaec_jll minimum of 1.1.8. Both wrappers have the same minimum. No binary was rebuilt."
         }
       ]
     },
@@ -478,8 +545,8 @@
     },
     {
       "id": "libpq",
-      "title": "Use libpq with ICU 79",
-      "summary": "The registered 16.16.0 build still requires ICU 76. The fork links the PostgreSQL client against ICU 79.",
+      "title": "Use PostgreSQL 16.16 with ICU 79",
+      "summary": "The registered build still requires ICU 76. This build links the PostgreSQL 16.16 client against ICU 79.",
       "role": "fix",
       "upstream_refs": [],
       "draft": {
@@ -489,9 +556,11 @@
       },
       "fix": {
         "originals": [
-          "186b3a12a8a9e2ae20f132c288ef5439b6fd6308"
+          "186b3a12a8a9e2ae20f132c288ef5439b6fd6308",
+          "cf04dc033564c1229b7e81c13797729ce57c9cb2"
         ],
-        "commits": []
+        "commits": [],
+        "why_together": "The final recipe updates the earlier rebuild and keeps the dependency bounds of the matching binary."
       },
       "depends_on": [],
       "requires": [],
@@ -512,13 +581,23 @@
           ],
           "result": "not-run",
           "detail": "No execution result for this check in the current review."
+        },
+        {
+          "base": "7a808b085836936e297e2ee57be5853e9153c117",
+          "tests": [
+            "Compare the recipe and wrapper dependencies",
+            "Verify published artifact digests"
+          ],
+          "result": "passed",
+          "detail": "The published archives matched the wrapper SHA-256 values for Linux x86_64. No native rebuild was run.",
+          "evidence": "https://github.com/nsiccha/LibPQ_jll.jl/releases/tag/dogfood-LibPQ-v16.16.1"
         }
       ]
     },
     {
       "id": "gdal",
-      "title": "Use GDAL with XML2 2.15 and HDF4_jll 5",
-      "summary": "The registered 305.1300.401 build still requires XML2 2.13 and HDF4_jll 4. The rebuild also uses matching database and data format libraries.",
+      "title": "Use GDAL 3.13.4 with XML2 2.15 and HDF4_jll 5",
+      "summary": "The registered build still requires XML2 2.13 and HDF4_jll 4. The rebuilt library uses native HDF4 4.4 support and the PostgreSQL 16.16 client.",
       "role": "fix",
       "upstream_refs": [],
       "draft": {
@@ -528,9 +607,11 @@
       },
       "fix": {
         "originals": [
-          "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6"
+          "c1ad4f4814b4f0e1aa0f2aeb8ade67f7c40185f6",
+          "e83fcb84e973e4629ce99a83a2766d24eacd6355"
         ],
-        "commits": []
+        "commits": [],
+        "why_together": "The final recipe updates the earlier rebuild and keeps the dependency bounds of the matching binary."
       },
       "depends_on": [
         "arrow",
@@ -556,6 +637,16 @@
           ],
           "result": "not-run",
           "detail": "No execution result for this check in the current review."
+        },
+        {
+          "base": "7a808b085836936e297e2ee57be5853e9153c117",
+          "tests": [
+            "Compare the recipe and wrapper dependencies",
+            "Verify published artifact digests"
+          ],
+          "result": "passed",
+          "detail": "The published archives matched the wrapper SHA-256 values for Linux x86_64. No native rebuild was run.",
+          "evidence": "https://github.com/nsiccha/GDAL_jll.jl/releases/tag/dogfood-GDAL-v305.1300.402"
         }
       ]
     }
