@@ -22,15 +22,15 @@ const llvm_tags = Dict(
     v"13.0.1" => "8a2ae8c8064a0544814c6fac7dd0c4a9aa29a7e6", # julia-13.0.1-3
     v"14.0.5" => "73db33ead13c3596f53408ad6d1de4d0f2270adb", # julia-14.0.5-3
     v"14.0.6" => "5c82f5309b10fab0adf6a94969e0dddffdb3dbce", # julia-14.0.6-3
-    v"15.0.7" => "e2f3049e01e343508a9a5d893ef561a3e42ea7f2", # julia-15.0.7-12
-    v"16.0.6" => "422179dd6ee8d6b84023f922f3a0864db6e07c68", # julia-16.0.6-5
+    v"15.0.7" => "99a0bd28734269198f24898bbd4e9278acccfdc8", # julia-15.0.7-16
+    v"16.0.6" => "c9a54fcca7761c1dd403afe9b41c6ab52fdf7333", # julia-16.0.6-7
     v"17.0.6" => "0007e48608221f440dce2ea0d3e4f561fc10d3c6", # julia-17.0.6-5
-    v"18.1.7" => "b21227453160289e6dc3d23bd53c55b5e1aabe1e", # julia-18.1.7-5
+    v"18.1.7" => "5d48316beeada4e2fd595bc971ce631d63ff1cea", # julia-18.1.7-8
     v"19.1.7" => "ccda9ec62497d9de88ca7090a749e52a89f62132", # julia-19.1.7-2
-    v"20.1.8" => "ed0e59a9e4bf660ef9d83284f817027c31262ff6", # julia-20.1.8-5
+    v"20.1.8" => "1a56cb99f10262ed930bd3b309348987ce3e676b", # julia-20.1.8-6
     v"21.1.8" => "151034ef71856c7406f58c150dba7d419dbd063d", # julia-21.1.8-1
     v"22.1.8" => "4df0bb28e9e4d59f293433a1e325a46479da5174", # julia-22.1.8-1
-    v"23.1.4" => "add2724047227364bc3a2f3bd1648339cf364034", # julia-23.1.4-4
+    v"23.1.4" => "ff5e4d3a37fa45162ebc0f682edb62d59d1cfe12", # julia-23.1.4-5
 )
 
 const buildscript = raw"""
